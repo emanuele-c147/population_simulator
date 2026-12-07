@@ -1,3 +1,7 @@
+import sys
+import traceback
+
+
 YEARS_OF_SIMULATION = 10
 STARTING_YEAR = 0
 
@@ -96,3 +100,39 @@ class Population:
                 self.specie(birth_year=STARTING_YEAR - age, gender="F")
                 for _ in range(female)
             )
+
+
+
+def import_pipeline(specie):
+
+    population = Population(specie)
+    population.initial_population_data_integrity()
+    population.specie_initialization()
+
+    return population
+
+
+def main():
+
+    try:
+        buffalo_population = import_pipeline(Buffalo)
+        print(buffalo_population.individuals)
+
+    except SimulationDataError as e:
+        traceback.print_exc()
+        print(e)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+
+    except KeyboardInterrupt:
+        print("Program stopped by user")
+        sys.exit(1)
+
+    except Exception as e:
+        traceback.print_exc()
+        print(f"Unhandled error: {e}")
+        sys.exit(1)
