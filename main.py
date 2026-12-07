@@ -1,4 +1,5 @@
 import sys
+import random
 import traceback
 
 
@@ -102,6 +103,23 @@ class Population:
             )
 
 
+    def get_fertile_females(self, current_year):
+        
+        fertile_females = [female for female in self.individuals if female.gender == "F" and female.age(current_year) >= self.specie._FERTILITY_BEGINNING]
+
+        return fertile_females
+
+
+    def reproduce(self, current_year):
+        self.individuals.extend(
+            self.specie(
+                birth_year=current_year,
+                gender="M" if random.random() < self.specie._MALE_BIRTH_RATIO else "F"
+            )
+            for _ in range(len(self.get_fertile_females(current_year)))
+        )
+
+
 
 def import_pipeline(specie):
 
@@ -116,7 +134,10 @@ def main():
 
     try:
         buffalo_population = import_pipeline(Buffalo)
-        print(buffalo_population.individuals)
+        
+        for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
+
+            buffalo_population.reproduce(current_year)
 
     except SimulationDataError as e:
         traceback.print_exc()
