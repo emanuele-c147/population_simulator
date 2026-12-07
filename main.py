@@ -40,11 +40,18 @@ class Buffalo:
         Buffalo._next_id += 1
         self.gender = gender
         self.birth_year = birth_year
+        self.death_year = None
 
 
     @property
     def code(self):
         return f"{self.id}-{self.birth_year}-{self.gender}"
+
+
+    @property
+    def is_alive(self):
+        return self.death_year is None
+
 
     def __str__(self):
         return self.code
@@ -105,7 +112,7 @@ class Population:
 
     def get_fertile_females(self, current_year):
         
-        fertile_females = [female for female in self.individuals if female.gender == "F" and female.age(current_year) >= self.specie._FERTILITY_BEGINNING]
+        fertile_females = [female for female in self.individuals if female.is_alive and female.gender == "F" and female.age(current_year) >= self.specie._FERTILITY_BEGINNING]
 
         return fertile_females
 
@@ -118,6 +125,23 @@ class Population:
             )
             for _ in range(len(self.get_fertile_females(current_year)))
         )
+
+
+    def alive_individuals(self):
+        return [individual for individual in self.individuals if individual.is_alive]
+
+
+    def apply_mortality(self, current_year, rate = None):
+
+        if rate is None:
+            rate = self.specie._ANNUAL_DEATH
+
+        alive = self.alive_individuals()
+
+        dead_individuals = random.sample(alive, round(len(alive) * rate))
+        
+        for dead in dead_individuals:
+            dead.death_year = current_year
 
 
 
@@ -138,6 +162,11 @@ def main():
         for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
 
             buffalo_population.reproduce(current_year)
+
+            buffalo_population.apply_mortality(current_year)
+            for year, rate in buffalo_population.specie._PESTILENCES:
+                if year == current_year:
+                    buffalo_population.apply_mortality(current_year, rate)
 
     except SimulationDataError as e:
         traceback.print_exc()
