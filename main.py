@@ -1,6 +1,7 @@
 import sys
 import random
 import traceback
+import chart_generator
 
 
 YEARS_OF_SIMULATION = 10
@@ -210,6 +211,8 @@ def main():
         
         for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
             buffalo_population.simulate_year(current_year)
+
+        chart_generator.plot_population_trend(buffalo_population)
 
     except SimulationDataError as e:
         traceback.print_exc()
