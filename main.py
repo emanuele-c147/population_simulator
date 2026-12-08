@@ -2,6 +2,7 @@ import sys
 import random
 import traceback
 import chart_generator
+from report_generator import ReportGenerator
 
 
 YEARS_OF_SIMULATION = 10
@@ -211,6 +212,9 @@ def main():
         
         for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
             buffalo_population.simulate_year(current_year)
+
+        exporter = ReportGenerator(buffalo_population)
+        exporter.cli_report()
 
         chart_generator.plot_population_trend(buffalo_population)
 
