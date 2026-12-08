@@ -71,6 +71,7 @@ class Population:
     def __init__(self, specie):
         self.specie = specie
         self.individuals = []
+        self.history = []
 
 
     def initial_population_data_integrity(self):
@@ -118,13 +119,18 @@ class Population:
 
 
     def reproduce(self, current_year):
-        self.individuals.extend(
+
+        newborns = [
             self.specie(
                 birth_year=current_year,
                 gender="M" if random.random() < self.specie._MALE_BIRTH_RATIO else "F"
             )
             for _ in range(len(self.get_fertile_females(current_year)))
-        )
+        ]
+
+        self.individuals.extend(newborns)
+
+        return newborns
 
 
     def alive_individuals(self):
@@ -143,6 +149,49 @@ class Population:
         for dead in dead_individuals:
             dead.death_year = current_year
 
+        return dead_individuals
+
+
+    def simulate_year(self, current_year):
+
+        newborns = self.reproduce(current_year)
+
+        natural_death = self.apply_mortality(current_year)
+
+        pestilence_death = []
+        for year, rate in self.specie._PESTILENCES:
+            if year == current_year:
+                pestilence_death.extend(self.apply_mortality(current_year, rate))
+
+        self.record_stats(current_year, newborns, natural_death, pestilence_death)                 
+
+
+    def record_stats(self, current_year, newborns, natural_death, pestilence_death):
+
+        n_birth = len(newborns)
+        birth_males = sum([1 for newborn in newborns if newborn.gender == "M"])
+        birth_females = n_birth - birth_males
+        final_population = self.alive_individuals()
+        final_males = 0
+        final_females = 0
+        for individual in final_population:
+            if individual.gender == "M":
+                final_males += 1
+            else:
+                final_females+=1
+
+        self.history.append({
+            "year": current_year,
+            "fertile_females": n_birth,
+            "births_m": birth_males,
+            "births_f": birth_females,
+            "natural_deaths": len(natural_death),
+            "pestilence_deaths": len(pestilence_death),
+            "final_population": len(final_population),
+            "final_males": final_males,
+            "final_females": final_females,
+})
+
 
 
 def import_pipeline(specie):
@@ -160,13 +209,7 @@ def main():
         buffalo_population = import_pipeline(Buffalo)
         
         for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
-
-            buffalo_population.reproduce(current_year)
-
-            buffalo_population.apply_mortality(current_year)
-            for year, rate in buffalo_population.specie._PESTILENCES:
-                if year == current_year:
-                    buffalo_population.apply_mortality(current_year, rate)
+            buffalo_population.simulate_year(current_year)
 
     except SimulationDataError as e:
         traceback.print_exc()
