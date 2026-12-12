@@ -70,7 +70,7 @@ class ReportGenerator:
         cell_formatter = lambda payload, space : f"{str(payload)}{" " * (space - len(str(payload)) + 1)}"
 
         for key in keys:
-            space =  len(key)
+            space =  max(len(key), max((len(str(x.get(key, ""))) for x in data), default=0))
             header.append(cell_formatter(key, space))
             decorator.append(f"{"-" * (space + 1)}")
             for row in range(len(data)):
