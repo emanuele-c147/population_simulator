@@ -22,7 +22,6 @@ class ImportDataIncongruence(SimulationDataError):
 class Buffalo:
 
     _ANNUAL_DEATH = 0.05
-    _INITIAL_POPULATION = 100
     _FERTILITY_BEGINNING = 3
     _MALE_BIRTH_RATIO = 0.5
     _PESTILENCES = [(2, 0.1), (5, 0.2), (8, 0.05)]
@@ -76,9 +75,13 @@ class Population:
         self.history = []
 
 
+    @property
+    def initial_population(self):
+        return sum(a + b for a, b in self.specie._INITIAL_POPULATION_DISTRIBUTION)
+
+
     def initial_population_data_integrity(self):
 
-        initial_individuals = 0
         for x, y in self.specie._INITIAL_POPULATION_DISTRIBUTION:
             if not isinstance(x, int) or isinstance(x, bool) or not isinstance(y, int) or isinstance(y, bool):
                 raise ImportDataIncongruence(
@@ -89,13 +92,6 @@ class Population:
                 raise ImportDataIncongruence(
                     "Negative number of buffalos in initial population distribution"
                 )
-
-            initial_individuals += x + y
-
-        if self.specie._INITIAL_POPULATION != initial_individuals:
-            raise ImportDataIncongruence(
-                f"Initial specimens number isn't congruent: population size ({self.specie._INITIAL_POPULATION}) must be consistent with data ({initial_individuals})"
-            )
 
 
     def specie_initialization(self):
@@ -216,7 +212,7 @@ def main():
         exporter = ReportGenerator(buffalo_population)
         exporter.cli_report()
 
-        chart_generator.plot_population_trend(buffalo_population)
+        #chart_generator.plot_population_trend(buffalo_population)
 
     except SimulationDataError as e:
         traceback.print_exc()

@@ -22,9 +22,9 @@ class ReportGenerator:
 
         response.append(history[-1]["final_population"])
 
-        if history[-1]["final_population"] < self.population.specie._INITIAL_POPULATION:
+        if history[-1]["final_population"] < self.population.initial_population:
             response.append("Diminuito")
-        elif history[-1]["final_population"] > self.population.specie._INITIAL_POPULATION:
+        elif history[-1]["final_population"] > self.population.initial_population:
             response.append("Aumentato")
         else:
             response.append("Non è cambiato")
