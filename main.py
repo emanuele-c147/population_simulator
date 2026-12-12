@@ -1,4 +1,5 @@
 import sys
+import math
 import random
 import traceback
 import chart_generator
@@ -67,6 +68,34 @@ class Buffalo:
 
 
 
+def check_number(name, value, types, type_label=None, minimum=None, maximum=None, idx=None):
+    if minimum is None and maximum is None:
+        raise ValueError("At least one of minimum or maximum is required")
+
+    where = f" at index {idx}" if idx is not None else ""
+
+    if type_label is None:
+        type_label = types.__name__ if isinstance(types, type) else " or ".join(t.__name__ for t in types)
+
+    if not isinstance(value, types) or isinstance(value, bool):
+        raise ImportDataIncongruence(
+            f"{name}{where} must be of type {type_label}, got {value!r} ({type(value).__name__})"
+        )
+
+    if isinstance(value, float) and math.isnan(value):
+        raise ImportDataIncongruence(f"{name}{where} must not be NaN")
+
+    if (minimum is not None and value < minimum) or (maximum is not None and value > maximum):
+        if minimum is None:
+            expected = f"<= {maximum}"
+        elif maximum is None:
+            expected = f">= {minimum}"
+        else:
+            expected = f"between {minimum} and {maximum}"
+        raise ImportDataIncongruence(f"{name}{where} must be {expected}, got {value!r}")
+
+
+
 class Population:
 
     def __init__(self, specie):
@@ -80,18 +109,68 @@ class Population:
         return sum(a + b for a, b in self.specie._INITIAL_POPULATION_DISTRIBUTION)
 
 
-    def initial_population_data_integrity(self):
+    def validate_data(self):
 
-        for x, y in self.specie._INITIAL_POPULATION_DISTRIBUTION:
-            if not isinstance(x, int) or isinstance(x, bool) or not isinstance(y, int) or isinstance(y, bool):
-                raise ImportDataIncongruence(
-                    "Non integer number of buffalos in initial population distribution"
-                )
+        for idx, (x, y) in enumerate(self.specie._INITIAL_POPULATION_DISTRIBUTION):
 
-            if x < 0 or y < 0:
-                raise ImportDataIncongruence(
-                    "Negative number of buffalos in initial population distribution"
-                )
+            check_number(
+                name = "Male individuals number",
+                value = x,
+                types = int,
+                minimum = 0,
+                idx = idx
+            )
+
+            check_number(
+                name = "Female individuals number",
+                value = y,
+                types = int,
+                minimum = 0,
+                idx = idx
+            )
+
+        check_number(
+            name = "Annual death",
+            value = self.specie._ANNUAL_DEATH,
+            types = (float, int),
+            minimum = 0,
+            maximum = 1,
+        )
+
+        check_number(
+            name = "Fertility start",
+            value = self.specie._FERTILITY_BEGINNING,
+            types = int,
+            minimum = 0,
+        )
+
+        check_number(
+            name = "Male birth ratio",
+            value = self.specie._MALE_BIRTH_RATIO,
+            types = (float, int),
+            minimum = 0,
+            maximum = 1,
+        )
+
+        for idx, (year, rate) in enumerate(self.specie._PESTILENCES):
+
+            check_number(
+                name = "Year of pestilence",
+                value = year,
+                types = int,
+                minimum = STARTING_YEAR + 1,
+                maximum = STARTING_YEAR + YEARS_OF_SIMULATION,
+                idx = idx
+            )
+
+            check_number(
+                name = "Pestilence death rate",
+                value = rate,
+                types = (float, int),
+                minimum = 0,
+                maximum = 1,
+                idx = idx
+            )
 
 
     def specie_initialization(self):
@@ -188,14 +267,14 @@ class Population:
             "final_population": len(final_population),
             "final_males": final_males,
             "final_females": final_females,
-})
+        })
 
 
 
 def import_pipeline(specie):
 
     population = Population(specie)
-    population.initial_population_data_integrity()
+    population.validate_data()
     population.specie_initialization()
 
     return population
@@ -212,7 +291,7 @@ def main():
         exporter = ReportGenerator(buffalo_population)
         exporter.cli_report()
 
-        #chart_generator.plot_population_trend(buffalo_population)
+        chart_generator.plot_population_trend(buffalo_population)
 
     except SimulationDataError as e:
         traceback.print_exc()
