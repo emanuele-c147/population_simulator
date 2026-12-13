@@ -57,11 +57,21 @@ class Buffalo:
 
 
     def __repr__(self):
-        return f"Buffalo(id={self.id!r}, gender={self.gender!r}, birth_year={self.birth_year!r})"
+        return f"{type(self).__name__}(id={self.id!r}, gender={self.gender!r}, birth_year={self.birth_year!r})"
 
 
     def age(self, current_year):
         return current_year - self.birth_year
+
+
+
+class LateFertilityBuffalo(Buffalo):
+    _FERTILITY_BEGINNING = 5
+
+
+
+class SecondPlagueBuffalo(Buffalo):
+    _PESTILENCES = Buffalo._PESTILENCES + [(9, 0.2)]
 
 
 
@@ -95,11 +105,12 @@ def check_number(name, value, types, type_label=None, minimum=None, maximum=None
 
 class Population:
 
-    def __init__(self, specie):
+    def __init__(self, specie, seed=None):
         self.specie = specie
         self.individuals = []
         self.history = []
         self._next_id = 0
+        self.rng = random.Random(seed)
 
 
     @property
@@ -211,7 +222,7 @@ class Population:
         newborns = [
             self._new_individual(
                 current_year,
-                "M" if random.random() < self.specie._MALE_BIRTH_RATIO else "F"
+                "M" if self.rng.random() < self.specie._MALE_BIRTH_RATIO else "F"
                 )
             for _ in range(len(self.get_fertile_females(current_year)))
         ]
@@ -232,7 +243,7 @@ class Population:
 
         alive = self.alive_individuals()
 
-        dead_individuals = random.sample(alive, round(len(alive) * rate))
+        dead_individuals = self.rng.sample(alive, round(len(alive) * rate))
         
         for dead in dead_individuals:
             dead.death_year = current_year
@@ -282,9 +293,9 @@ class Population:
 
 
 
-def import_pipeline(specie):
+def import_pipeline(specie, seed=None):
 
-    population = Population(specie)
+    population = Population(specie, seed)
     population.validate_data()
     population.specie_initialization()
 
@@ -294,15 +305,23 @@ def import_pipeline(specie):
 def main():
 
     try:
-        buffalo_population = import_pipeline(Buffalo)
+        normal_buffalo_population = import_pipeline(Buffalo, seed=1)
+        late_fertility_buffalo_population = import_pipeline(LateFertilityBuffalo, seed=1)
+        double_epidemy_buffalo_population = import_pipeline(SecondPlagueBuffalo, seed=1)
         
         for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
-            buffalo_population.simulate_year(current_year)
+            normal_buffalo_population.simulate_year(current_year)
+            late_fertility_buffalo_population.simulate_year(current_year)
+            double_epidemy_buffalo_population.simulate_year(current_year)
 
-        exporter = ReportGenerator(buffalo_population)
+        exporter = ReportGenerator(
+            normal_buffalo_population,
+            late_fertility_buffalo_population,
+            double_epidemy_buffalo_population
+        )
         exporter.cli_report()
 
-        chart_generator.plot_population_trend(buffalo_population)
+        chart_generator.plot_population_trend(normal_buffalo_population)
 
     except SimulationDataError as e:
         traceback.print_exc()
