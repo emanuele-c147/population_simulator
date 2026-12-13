@@ -95,11 +95,12 @@ def check_number(name, value, types, type_label=None, minimum=None, maximum=None
 
 class Population:
 
-    def __init__(self, specie):
+    def __init__(self, specie, seed=None):
         self.specie = specie
         self.individuals = []
         self.history = []
         self._next_id = 0
+        self.rng = random.Random(seed)
 
 
     @property
@@ -211,7 +212,7 @@ class Population:
         newborns = [
             self._new_individual(
                 current_year,
-                "M" if random.random() < self.specie._MALE_BIRTH_RATIO else "F"
+                "M" if self.rng.random() < self.specie._MALE_BIRTH_RATIO else "F"
                 )
             for _ in range(len(self.get_fertile_females(current_year)))
         ]
@@ -232,7 +233,7 @@ class Population:
 
         alive = self.alive_individuals()
 
-        dead_individuals = random.sample(alive, round(len(alive) * rate))
+        dead_individuals = self.rng.sample(alive, round(len(alive) * rate))
         
         for dead in dead_individuals:
             dead.death_year = current_year
@@ -282,9 +283,9 @@ class Population:
 
 
 
-def import_pipeline(specie):
+def import_pipeline(specie, seed=None):
 
-    population = Population(specie)
+    population = Population(specie, seed)
     population.validate_data()
     population.specie_initialization()
 
@@ -294,7 +295,7 @@ def import_pipeline(specie):
 def main():
 
     try:
-        buffalo_population = import_pipeline(Buffalo)
+        buffalo_population = import_pipeline(Buffalo, seed=1)
         
         for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
             buffalo_population.simulate_year(current_year)
