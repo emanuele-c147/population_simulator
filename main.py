@@ -34,12 +34,9 @@ class Buffalo:
         (10, 10),
     ]
 
-    _next_id = 0
 
-
-    def __init__(self, birth_year, gender):
-        self.id = Buffalo._next_id
-        Buffalo._next_id += 1
+    def __init__(self, id, birth_year, gender):
+        self.id = id
         self.gender = gender
         self.birth_year = birth_year
         self.death_year = None
@@ -102,6 +99,7 @@ class Population:
         self.specie = specie
         self.individuals = []
         self.history = []
+        self._next_id = 0
 
 
     @property
@@ -173,17 +171,30 @@ class Population:
             )
 
 
+    def _new_individual(self, birth_year, gender):
+
+        individual = self.specie(
+            id = self._next_id,
+            birth_year = birth_year,
+            gender = gender
+        )
+
+        self._next_id += 1
+
+        return individual
+
+
     def specie_initialization(self):
 
         self.individuals = []
 
         for age, (male, female) in enumerate(self.specie._INITIAL_POPULATION_DISTRIBUTION):
             self.individuals.extend(
-                self.specie(birth_year=STARTING_YEAR - age, gender="M")
+                self._new_individual(STARTING_YEAR - age, "M")
                 for _ in range(male)
             )
             self.individuals.extend(
-                self.specie(birth_year=STARTING_YEAR - age, gender="F")
+                self._new_individual(STARTING_YEAR - age, "F")
                 for _ in range(female)
             )
 
@@ -198,10 +209,10 @@ class Population:
     def reproduce(self, current_year):
 
         newborns = [
-            self.specie(
-                birth_year=current_year,
-                gender="M" if random.random() < self.specie._MALE_BIRTH_RATIO else "F"
-            )
+            self._new_individual(
+                current_year,
+                "M" if random.random() < self.specie._MALE_BIRTH_RATIO else "F"
+                )
             for _ in range(len(self.get_fertile_females(current_year)))
         ]
 
