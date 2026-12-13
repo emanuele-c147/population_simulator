@@ -305,15 +305,23 @@ def import_pipeline(specie, seed=None):
 def main():
 
     try:
-        buffalo_population = import_pipeline(Buffalo, seed=1)
+        normal_buffalo_population = import_pipeline(Buffalo, seed=1)
+        late_fertility_buffalo_population = import_pipeline(LateFertilityBuffalo, seed=1)
+        double_epidemy_buffalo_population = import_pipeline(SecondPlagueBuffalo, seed=1)
         
         for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
-            buffalo_population.simulate_year(current_year)
+            normal_buffalo_population.simulate_year(current_year)
+            late_fertility_buffalo_population.simulate_year(current_year)
+            double_epidemy_buffalo_population.simulate_year(current_year)
 
-        exporter = ReportGenerator(buffalo_population)
+        exporter = ReportGenerator(
+            normal_buffalo_population,
+            late_fertility_buffalo_population,
+            double_epidemy_buffalo_population
+        )
         exporter.cli_report()
 
-        chart_generator.plot_population_trend(buffalo_population)
+        chart_generator.plot_population_trend(normal_buffalo_population)
 
     except SimulationDataError as e:
         traceback.print_exc()

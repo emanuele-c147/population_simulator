@@ -12,19 +12,21 @@ class ReportGenerator:
         "tabella delle mortalità per ogni anno simulato mostrando il numero di morti naturali e per malattia"
     ]
 
-    def __init__(self, population):
-        self.population = population
+    def __init__(self, normal_population, late_population, epidemy_population):
+        self.normal_population = normal_population
+        self.late_population = late_population
+        self.epidemy_population = epidemy_population
 
     def _answers(self):
 
         response = []
-        history = self.population.history.copy()
+        history = self.normal_population.history.copy()
 
         response.append(history[-1]["final_population"])
 
-        if history[-1]["final_population"] < self.population.initial_population:
+        if history[-1]["final_population"] < self.normal_population.initial_population:
             response.append("Diminuito")
-        elif history[-1]["final_population"] > self.population.initial_population:
+        elif history[-1]["final_population"] > self.normal_population.initial_population:
             response.append("Aumentato")
         else:
             response.append("Non è cambiato")
@@ -45,11 +47,11 @@ class ReportGenerator:
             response.append("I due sessi sono presenti in eguale misura")
 
         response.append(
-            "Ovviamente cambiare l'età riproduttiva cambia lo sviluppo della popolazione, per verificare i cambiamenti basta modificare la proprietà di classe della fertilità, eseguire nuovamente il test e confrontare le differenze tra le due simulazioni"
+            f"Cambiare l'età riproduttiva cambia lo sviluppo della popolazione, in particolare passando cambiando la fertilità da {self.normal_population.specie._FERTILITY_BEGINNING} a {self.late_population.specie._FERTILITY_BEGINNING} la popolazione finale passa da {history[-1]["final_population"]} a {self.late_population.history[-1]["final_population"]} individui, circa il {round((self.late_population.history[-1]["final_population"] - history[-1]["final_population"]) * 100 / history[-1]["final_population"])}%"
         )
 
         response.append(
-            "La popolazione diminuirebbe, per verificare i cambiamenti basta modificare la proprietà di classe con il record delle pestilenze, eseguire nuovamente il test e confrontare le differenze tra le due simulazioni"
+            f"In presenza di una seconda epidemia, la popolazione diminuirebbe da {history[-1]["final_population"]} a {self.epidemy_population.history[-1]["final_population"]} individui, circa il {round((self.epidemy_population.history[-1]["final_population"] - history[-1]["final_population"]) * 100 / history[-1]["final_population"])}%"
         )
 
         keys = ["year", "fertile_females", "births_m", "births_f"]
