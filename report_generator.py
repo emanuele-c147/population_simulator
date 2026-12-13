@@ -31,7 +31,7 @@ class ReportGenerator:
         else:
             response.append("Non è cambiato")
 
-        most_births_year = max(history, key=lambda item: item["fertile_females"])
+        most_births_year = max(history, key=lambda item: item["births_m"] + item["births_f"])
         response.append(most_births_year["year"])
 
         worst_year = max(history, key=lambda item: item["natural_deaths"] + item["pestilence_deaths"])
