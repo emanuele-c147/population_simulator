@@ -57,11 +57,21 @@ class Buffalo:
 
 
     def __repr__(self):
-        return f"Buffalo(id={self.id!r}, gender={self.gender!r}, birth_year={self.birth_year!r})"
+        return f"{type(self).__name__}(id={self.id!r}, gender={self.gender!r}, birth_year={self.birth_year!r})"
 
 
     def age(self, current_year):
         return current_year - self.birth_year
+
+
+
+class LateFertilityBuffalo(Buffalo):
+    _FERTILITY_BEGINNING = 5
+
+
+
+class SecondPlagueBuffalo(Buffalo):
+    _PESTILENCES = Buffalo._PESTILENCES + [(9, 0.2)]
 
 
 
