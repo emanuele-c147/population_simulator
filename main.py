@@ -253,6 +253,8 @@ class Population:
 
     def simulate_year(self, current_year):
 
+        fertile_females = len(self.get_fertile_females(current_year))
+
         newborns = self.reproduce(current_year)
 
         natural_death = self.apply_mortality(current_year)
@@ -262,14 +264,13 @@ class Population:
             if year == current_year:
                 pestilence_death.extend(self.apply_mortality(current_year, rate))
 
-        self.record_stats(current_year, newborns, natural_death, pestilence_death)                 
+        self.record_stats(current_year, fertile_females, newborns, natural_death, pestilence_death)
 
 
-    def record_stats(self, current_year, newborns, natural_death, pestilence_death):
+    def record_stats(self, current_year, fertile_females, newborns, natural_death, pestilence_death):
 
-        n_birth = len(newborns)
         birth_males = sum([1 for newborn in newborns if newborn.gender == "M"])
-        birth_females = n_birth - birth_males
+        birth_females = len(newborns) - birth_males
         final_population = self.alive_individuals()
         final_males = 0
         final_females = 0
@@ -281,7 +282,7 @@ class Population:
 
         self.history.append({
             "year": current_year,
-            "fertile_females": n_birth,
+            "fertile_females": fertile_females,
             "births_m": birth_males,
             "births_f": birth_females,
             "natural_deaths": len(natural_death),
