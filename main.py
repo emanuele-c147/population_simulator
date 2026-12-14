@@ -111,6 +111,7 @@ class Population:
         self.history = []
         self._next_id = 0
         self.rng = random.Random(seed)
+        self.initial_record = None
 
 
     @property
@@ -208,6 +209,13 @@ class Population:
                 self._new_individual(STARTING_YEAR - age, "F")
                 for _ in range(female)
             )
+
+        self.initial_record = {
+            "year": STARTING_YEAR,
+            "final_population": len(self.individuals),
+            "final_males": sum(1 for i in self.individuals if i.gender == "M"),
+            "final_females": sum(1 for i in self.individuals if i.gender == "F"),
+        }
 
 
     def get_fertile_females(self, current_year):
