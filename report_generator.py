@@ -60,6 +60,7 @@ class ReportGenerator:
 
         keys = ["year", "natural_deaths", "pestilence_deaths"]
         data = {key: [record[key] for record in history] for key in keys}
+        data["total_deaths"] = [record["natural_deaths"] + record["pestilence_deaths"] for record in history]
         response.append(self.create_table(data))
 
         return response
