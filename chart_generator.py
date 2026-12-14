@@ -7,7 +7,9 @@ def plot_population_trend(population):
     pop_tot = []
     pop_m = []
     pop_f = []
-    for record in population.history:
+
+    records = [population.initial_record] + population.history
+    for record in records:
         years.append(record["year"])
         pop_tot.append(record["final_population"])
         pop_m.append(record["final_males"])
