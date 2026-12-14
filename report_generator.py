@@ -55,15 +55,17 @@ class ReportGenerator:
         )
 
         keys = ["year", "fertile_females", "births_m", "births_f"]
-        response.append(self.create_table(keys, history))
+        data = {key: [record[key] for record in history] for key in keys}
+        response.append(self.create_table(data))
 
         keys = ["year", "natural_deaths", "pestilence_deaths"]
-        response.append(self.create_table(keys, history))
+        data = {key: [record[key] for record in history] for key in keys}
+        response.append(self.create_table(data))
 
         return response
 
 
-    def create_table(self, keys, data):
+    def create_table(self, data):
 
         header = []
         decorator = []
@@ -71,15 +73,15 @@ class ReportGenerator:
 
         cell_formatter = lambda payload, space : f"{str(payload)}{" " * (space - len(str(payload)) + 1)}"
 
-        for key in keys:
-            space =  max(len(key), max((len(str(x.get(key, ""))) for x in data), default=0))
-            header.append(cell_formatter(key, space))
+        for title, values in data.items():
+            space =  max(len(title), max((len(str(value)) for value in values), default=0))
+            header.append(cell_formatter(title, space))
             decorator.append(f"{"-" * (space + 1)}")
-            for row in range(len(data)):
+            for row, value in enumerate(values):
                 if row > len(rows) - 1:
-                    rows.append([cell_formatter(data[row][key], space)])
+                    rows.append([cell_formatter(value, space)])
                 else:
-                    rows[row].append(cell_formatter(data[row][key], space))
+                    rows[row].append(cell_formatter(value, space))
 
         table = []
         table.append("| " + " | ".join(header) + " |")
