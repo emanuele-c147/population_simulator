@@ -105,13 +105,14 @@ def check_number(name, value, types, type_label=None, minimum=None, maximum=None
 
 class Population:
 
-    def __init__(self, specie, seed=None):
+    def __init__(self, specie, seed=None, deterministic=False):
         self.specie = specie
         self.individuals = []
         self.history = []
         self._next_id = 0
         self.rng = random.Random(seed)
         self.initial_record = None
+        self.deterministic = deterministic
 
 
     @property
@@ -227,14 +228,21 @@ class Population:
 
     def reproduce(self, current_year):
 
-        newborns = [
-            self._new_individual(
-                current_year,
-                "M" if self.rng.random() < self.specie._MALE_BIRTH_RATIO else "F"
-                )
-            for _ in range(len(self.get_fertile_females(current_year)))
-        ]
+        n = len(self.get_fertile_females(current_year))
 
+        if self.deterministic:
+            males = n // 2
+            if n % 2 != 0 and current_year % 2 == 0:
+                males += 1
+            genders = ["M"] * males + ["F"] * (n - males)
+
+        else:
+            genders = [
+                "M" if self.rng.random() < self.specie._MALE_BIRTH_RATIO else "F"
+                for _ in range(n)
+            ]
+
+        newborns = [self._new_individual(current_year, g) for g in genders]
         self.individuals.extend(newborns)
 
         return newborns
@@ -244,14 +252,39 @@ class Population:
         return [individual for individual in self.individuals if individual.is_alive]
 
 
+    def _proportional_victims(self, alive, total):
+
+        groups = {}
+        for individual in alive:
+            groups.setdefault((individual.birth_year, individual.gender), []).append(individual)
+
+        keys = sorted(groups)
+        quotas = {k: len(groups[k]) * total / len(alive) for k in keys}
+        deaths = {k: int(quotas[k]) for k in keys}
+
+        missing = total - sum(deaths.values())
+        for k in sorted(keys, key=lambda k: quotas[k] - deaths[k], reverse=True)[:missing]:
+            deaths[k] += 1
+
+        victims = []
+        for k in keys:
+            victims.extend(groups[k][:deaths[k]])
+        return victims
+
+
     def apply_mortality(self, current_year, rate = None):
 
         if rate is None:
             rate = self.specie._ANNUAL_DEATH
 
         alive = self.alive_individuals()
+        total = round(len(alive) * rate)
 
-        dead_individuals = self.rng.sample(alive, round(len(alive) * rate))
+        if self.deterministic and alive:
+            dead_individuals = self._proportional_victims(alive, total)
+        
+        else:
+            dead_individuals = self.rng.sample(alive, total)
         
         for dead in dead_individuals:
             dead.death_year = current_year
@@ -302,35 +335,41 @@ class Population:
 
 
 
-def import_pipeline(specie, seed=None):
+def import_pipeline(specie, seed=None, deterministic=False):
 
-    population = Population(specie, seed)
+    population = Population(specie, seed, deterministic)
     population.validate_data()
     population.specie_initialization()
 
     return population
 
 
+def run_scenarios(seed, deterministic):
+
+    populations = [
+        import_pipeline(specie, seed, deterministic)
+        for specie in (Buffalo, LateFertilityBuffalo, SecondPlagueBuffalo)
+    ]
+
+    for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
+        for population in populations:
+            population.simulate_year(current_year)
+
+    return populations
+
+
 def main():
 
+    seed = 1
+
     try:
-        normal_buffalo_population = import_pipeline(Buffalo, seed=1)
-        late_fertility_buffalo_population = import_pipeline(LateFertilityBuffalo, seed=1)
-        double_epidemy_buffalo_population = import_pipeline(SecondPlagueBuffalo, seed=1)
-        
-        for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
-            normal_buffalo_population.simulate_year(current_year)
-            late_fertility_buffalo_population.simulate_year(current_year)
-            double_epidemy_buffalo_population.simulate_year(current_year)
-
-        exporter = ReportGenerator(
-            normal_buffalo_population,
-            late_fertility_buffalo_population,
-            double_epidemy_buffalo_population
-        )
-        exporter.cli_report()
-
-        chart_generator.plot_population_trend(normal_buffalo_population)
+        for deterministic in (False, True):
+            print("=== VERSIONE DETERMINISTICA ===" if deterministic else f"=== VERSIONE CASUALE (seed = {seed}) ===")
+            normal, late, epidemy = run_scenarios(seed, deterministic)
+            
+            ReportGenerator(normal, late, epidemy).cli_report()
+            
+            chart_generator.plot_population_trend(normal)
 
     except SimulationDataError as e:
         traceback.print_exc()
