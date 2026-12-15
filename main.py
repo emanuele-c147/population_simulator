@@ -344,26 +344,32 @@ def import_pipeline(specie, seed=None, deterministic=False):
     return population
 
 
+def run_scenarios(seed, deterministic):
+
+    populations = [
+        import_pipeline(specie, seed, deterministic)
+        for specie in (Buffalo, LateFertilityBuffalo, SecondPlagueBuffalo)
+    ]
+
+    for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
+        for population in populations:
+            population.simulate_year(current_year)
+
+    return populations
+
+
 def main():
 
+    seed = 1
+
     try:
-        normal_buffalo_population = import_pipeline(Buffalo, seed=1)
-        late_fertility_buffalo_population = import_pipeline(LateFertilityBuffalo, seed=1)
-        double_epidemy_buffalo_population = import_pipeline(SecondPlagueBuffalo, seed=1)
-        
-        for current_year in range(STARTING_YEAR + 1, STARTING_YEAR + YEARS_OF_SIMULATION + 1):
-            normal_buffalo_population.simulate_year(current_year)
-            late_fertility_buffalo_population.simulate_year(current_year)
-            double_epidemy_buffalo_population.simulate_year(current_year)
-
-        exporter = ReportGenerator(
-            normal_buffalo_population,
-            late_fertility_buffalo_population,
-            double_epidemy_buffalo_population
-        )
-        exporter.cli_report()
-
-        chart_generator.plot_population_trend(normal_buffalo_population)
+        for deterministic in (False, True):
+            print("=== VERSIONE DETERMINISTICA ===" if deterministic else f"=== VERSIONE CASUALE (seed = {seed}) ===")
+            normal, late, epidemy = run_scenarios(seed, deterministic)
+            
+            ReportGenerator(normal, late, epidemy).cli_report()
+            
+            chart_generator.plot_population_trend(normal)
 
     except SimulationDataError as e:
         traceback.print_exc()
