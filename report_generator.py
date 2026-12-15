@@ -8,6 +8,7 @@ class ReportGenerator:
         "ci sono più maschi o più femmine alla fine?",
         "l'età riproduttiva influenza la crescita della popolazione? se la fertilità è a 5 anni cosa succede?",
         "se si verificasse una seconda epidemia (-20% della popolazione) cosa cambierebbe alla fine?",
+        "tabella contenente per ogni anno la popolazione totale, gli esemplari maschi e femmine"
         "tabella contenente per ogni anno le femmine fertili, le nascite di esemplari maschi e femmine",
         "tabella delle mortalità per ogni anno simulato mostrando il numero di morti naturali e per malattia"
     ]
@@ -53,6 +54,10 @@ class ReportGenerator:
         response.append(
             f"In presenza di una seconda epidemia, la popolazione diminuirebbe da {history[-1]["final_population"]} a {self.epidemy_population.history[-1]["final_population"]} individui, circa il {round((self.epidemy_population.history[-1]["final_population"] - history[-1]["final_population"]) * 100 / history[-1]["final_population"])}%"
         )
+
+        keys = ["year", "final_males", "final_females", "final_population"]
+        data = {key: [record[key] for record in history] for key in keys}
+        response.append(self.create_table(data))
 
         keys = ["year", "fertile_females", "births_m", "births_f"]
         data = {key: [record[key] for record in history] for key in keys}
