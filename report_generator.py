@@ -8,7 +8,7 @@ class ReportGenerator:
         "ci sono più maschi o più femmine alla fine?",
         "l'età riproduttiva influenza la crescita della popolazione? se la fertilità è a 5 anni cosa succede?",
         "se si verificasse una seconda epidemia (-20% della popolazione) cosa cambierebbe alla fine?",
-        "tabella contenente per ogni anno la popolazione totale, gli esemplari maschi e femmine"
+        "tabella contenente per ogni anno la popolazione totale, gli esemplari maschi e femmine",
         "tabella contenente per ogni anno le femmine fertili, le nascite di esemplari maschi e femmine",
         "tabella delle mortalità per ogni anno simulato mostrando il numero di morti naturali e per malattia"
     ]
