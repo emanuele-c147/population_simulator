@@ -202,11 +202,11 @@ class Population:
 
         for age, (male, female) in enumerate(self.specie._INITIAL_POPULATION_DISTRIBUTION):
             self.individuals.extend(
-                self._new_individual(STARTING_YEAR - age, "M")
+                self._new_individual(STARTING_YEAR + 1 - age, "M") # the initial table describes the herd at the start of year 1
                 for _ in range(male)
             )
             self.individuals.extend(
-                self._new_individual(STARTING_YEAR - age, "F")
+                self._new_individual(STARTING_YEAR + 1 - age, "F") # the initial table describes the herd at the start of year 1
                 for _ in range(female)
             )
 
