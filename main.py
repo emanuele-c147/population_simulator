@@ -105,13 +105,14 @@ def check_number(name, value, types, type_label=None, minimum=None, maximum=None
 
 class Population:
 
-    def __init__(self, specie, seed=None):
+    def __init__(self, specie, seed=None, deterministic=False):
         self.specie = specie
         self.individuals = []
         self.history = []
         self._next_id = 0
         self.rng = random.Random(seed)
         self.initial_record = None
+        self.deterministic = deterministic
 
 
     @property
@@ -227,14 +228,21 @@ class Population:
 
     def reproduce(self, current_year):
 
-        newborns = [
-            self._new_individual(
-                current_year,
-                "M" if self.rng.random() < self.specie._MALE_BIRTH_RATIO else "F"
-                )
-            for _ in range(len(self.get_fertile_females(current_year)))
-        ]
+        n = len(self.get_fertile_females(current_year))
 
+        if self.deterministic:
+            males = n // 2
+            if n % 2 != 0 and current_year % 2 == 0:
+                males += 1
+            genders = ["M"] * males + ["F"] * (n - males)
+
+        else:
+            genders = [
+                "M" if self.rng.random() < self.specie._MALE_BIRTH_RATIO else "F"
+                for _ in range(n)
+            ]
+
+        newborns = [self._new_individual(current_year, g) for g in genders]
         self.individuals.extend(newborns)
 
         return newborns
@@ -302,9 +310,9 @@ class Population:
 
 
 
-def import_pipeline(specie, seed=None):
+def import_pipeline(specie, seed=None, deterministic=False):
 
-    population = Population(specie, seed)
+    population = Population(specie, seed, deterministic)
     population.validate_data()
     population.specie_initialization()
 
